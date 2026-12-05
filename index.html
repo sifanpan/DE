@@ -4,26 +4,153 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>手势画线</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@500;700&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
 <style>
-  body{margin:0;background:#0b0b12;color:#eee;font:16px system-ui;display:grid;place-items:center;min-height:100vh}
-  #stage{position:relative;width:min(100vw,960px)}
-  video,canvas{width:100%;display:block;transform:scaleX(-1)}
-  video{opacity:.45}
-  canvas{position:absolute;inset:0;height:100%}
-  #bar{padding:12px;text-align:center}
-  button{font:inherit;padding:8px 20px;border-radius:99px;border:0;cursor:pointer}
+  :root {
+    --bg0: #07080d;
+    --bg1: #12131c;
+    --ink: #f4efe6;
+    --mute: #9aa0b2;
+    --ember: #ffb347;
+    --spark: #7ef0ff;
+    --accent: #ff6b4a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--ink);
+    font: 15px/1.45 "IBM Plex Sans", sans-serif;
+    background:
+      radial-gradient(1200px 700px at 50% -10%, #1a1c2b 0%, transparent 55%),
+      radial-gradient(900px 500px at 80% 110%, #1a120c 0%, transparent 50%),
+      linear-gradient(160deg, var(--bg0), var(--bg1));
+    display: grid;
+    place-items: center;
+    overflow-x: hidden;
+  }
+  .wrap {
+    width: min(100vw, 980px);
+    padding: 28px 16px 36px;
+  }
+  .brand {
+    font-family: Syne, sans-serif;
+    font-weight: 700;
+    font-size: clamp(1.6rem, 4vw, 2.4rem);
+    letter-spacing: -0.03em;
+    margin: 0 0 6px;
+    background: linear-gradient(100deg, #fff6e8, var(--ember) 45%, var(--spark));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: brandShimmer 7s ease-in-out infinite;
+  }
+  @keyframes brandShimmer {
+    0%, 100% { filter: brightness(1); }
+    50% { filter: brightness(1.18); }
+  }
+  .sub {
+    margin: 0 0 18px;
+    color: var(--mute);
+    max-width: 36em;
+  }
+  #stage {
+    position: relative;
+    border-radius: 18px;
+    overflow: hidden;
+    isolation: isolate;
+    box-shadow:
+      0 0 0 1px rgba(255,255,255,.06),
+      0 30px 80px rgba(0,0,0,.45);
+    background: #050508;
+    aspect-ratio: 16 / 10;
+  }
+  #stage::before {
+    content: "";
+    position: absolute;
+    inset: -20%;
+    background:
+      radial-gradient(circle at 30% 20%, rgba(255,179,71,.12), transparent 35%),
+      radial-gradient(circle at 70% 80%, rgba(126,240,255,.1), transparent 40%);
+    animation: auraDrift 10s ease-in-out infinite alternate;
+    pointer-events: none;
+    z-index: 0;
+  }
+  @keyframes auraDrift {
+    from { transform: translate(-2%, -1%) scale(1); }
+    to { transform: translate(2%, 2%) scale(1.05); }
+  }
+  video, canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    transform: scaleX(-1);
+  }
+  video { opacity: .32; object-fit: cover; z-index: 1; }
+  canvas { z-index: 2; }
+  #bar {
+    margin-top: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: center;
+  }
+  button {
+    font: 500 15px/1 Syne, sans-serif;
+    letter-spacing: .02em;
+    padding: 12px 22px;
+    border: 0;
+    border-radius: 12px;
+    cursor: pointer;
+    color: #140e0a;
+    background: linear-gradient(135deg, #ffe1a8, var(--ember) 55%, var(--accent));
+    box-shadow: 0 10px 28px rgba(255, 107, 74, .28);
+    transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+  }
+  button:hover:not(:disabled) {
+    transform: translateY(-1px) scale(1.02);
+    filter: brightness(1.05);
+    box-shadow: 0 14px 34px rgba(255, 107, 74, .38);
+  }
+  button:disabled {
+    opacity: .55;
+    cursor: default;
+    box-shadow: none;
+  }
+  #msg {
+    color: var(--mute);
+    font-size: 14px;
+  }
+  #msg.live {
+    color: #d7fff8;
+    text-shadow: 0 0 18px rgba(126,240,255,.35);
+  }
 </style>
 </head>
 <body>
-<div id="stage"><video id="v" playsinline muted></video><canvas id="c"></canvas></div>
-<div id="bar"><button id="go">开启摄像头</button> <span id="msg">捏合画线，张开手掌清屏</span></div>
+<div class="wrap">
+  <h1 class="brand">手势画线</h1>
+  <p class="sub">捏合指尖拖出流光墨迹；张开手掌蓄力清屏，冲击波会吞掉整幅画。</p>
+  <div id="stage">
+    <video id="v" playsinline muted></video>
+    <canvas id="c"></canvas>
+  </div>
+  <div id="bar">
+    <button id="go">开启摄像头</button>
+    <span id="msg">捏合画线 · 张开手掌清屏</span>
+  </div>
+</div>
 <script type="module">
 const CDN = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 const MODEL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
 const $ = id => document.getElementById(id);
 const v = $("v"), c = $("c"), g = c.getContext("2d");
 
-// One Euro Filter：慢动作时强平滑，快动作时低延迟
 function oneEuro(minCut = 1.2, beta = 0.01, dCut = 1) {
   let x, dx = 0, t;
   const a = (cut, dt) => 1 / (1 + 1 / (2 * Math.PI * cut * dt));
@@ -37,78 +164,381 @@ function oneEuro(minCut = 1.2, beta = 0.01, dCut = 1) {
   f.reset = () => { x = undefined; dx = 0; };
   return f;
 }
+
 const fx = oneEuro(), fy = oneEuro();
-let strokes = [], pinching = false, palmFrames = 0;
+let strokes = [];          // [{points:[{x,y,t,spd}], hue}]
+let particles = [];
+let ripples = [];
+let pinching = false;
+let palmFrames = 0;
+let clearBurst = null;     // {x,y,t0,rMax}
+let hueBase = 32;
+let pulse = 0;
+let lastCursor = null;
+let running = false;
+let demoOn = true;
+
+const BONES = [
+  [0,1],[1,2],[2,3],[3,4],
+  [0,5],[5,6],[6,7],[7,8],
+  [0,9],[9,10],[10,11],[11,12],
+  [0,13],[13,14],[14,15],[15,16],
+  [0,17],[17,18],[18,19],[19,20],
+  [5,9],[9,13],[13,17]
+];
 
 const dist = (a, b) => Math.hypot((a.x - b.x) * c.width, (a.y - b.y) * c.height);
 
+function spawnSparks(x, y, n, speed, hue) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const s = speed * (0.35 + Math.random());
+    particles.push({
+      x, y,
+      vx: Math.cos(a) * s,
+      vy: Math.sin(a) * s - Math.random() * 40,
+      life: 0.35 + Math.random() * 0.55,
+      age: 0,
+      r: 1.2 + Math.random() * 2.8,
+      hue: hue + Math.random() * 40 - 20
+    });
+  }
+}
+
+function startClear(x, y) {
+  const rMax = Math.hypot(c.width, c.height) * 0.75;
+  clearBurst = { x, y, t0: performance.now(), rMax };
+  ripples.push({ x, y, t0: performance.now(), life: 0.9 });
+  spawnSparks(x, y, 70, 520, hueBase + 140);
+  for (const s of strokes) s.dying = true;
+}
+
 function handle(p, now) {
-  const size = dist(p[0], p[9]);            // 手掌大小，用来归一化距离
+  const size = dist(p[0], p[9]);
   const pinch = dist(p[4], p[8]) / size;
   const wasPinching = pinching;
-  // 开始和结束用不同阈值，避免闪烁
   pinching = pinching ? pinch < 0.45 : pinch < 0.28;
 
   const x = fx((p[4].x + p[8].x) / 2 * c.width, now);
   const y = fy((p[4].y + p[8].y) / 2 * c.height, now);
+  const prev = lastCursor;
+  const spd = prev ? Math.hypot(x - prev[0], y - prev[1]) : 0;
+  lastCursor = [x, y];
+
   if (pinching) {
-    if (!wasPinching) strokes.push([]);
-    strokes.at(-1).push([x, y]);
+    if (!wasPinching) {
+      hueBase = (hueBase + 48 + Math.random() * 40) % 360;
+      strokes.push({ points: [], hue: hueBase, dying: false });
+      spawnSparks(x, y, 18, 220, hueBase);
+      ripples.push({ x, y, t0: now, life: 0.45 });
+    }
+    const stroke = strokes.at(-1);
+    stroke.points.push({ x, y, t: now, spd });
+    if (spd > 8) spawnSparks(x, y, Math.min(6, Math.floor(spd / 12)), spd * 4, stroke.hue);
   }
 
   const open = !pinching && [[8,6],[12,10],[16,14],[20,18]]
     .every(([tip, pip]) => dist(p[tip], p[0]) > dist(p[pip], p[0]) * 1.15);
-  palmFrames = open ? palmFrames + 1 : 0;   // 保持一段时间才触发
-  if (palmFrames > 20) strokes = [];
+  palmFrames = open ? palmFrames + 1 : 0;
+  if (palmFrames > 20 && !clearBurst) startClear(x, y);
+
   return [x, y];
 }
 
-function draw(p, cursor) {
-  g.clearRect(0, 0, c.width, c.height);
-  g.lineCap = g.lineJoin = "round";
-  g.strokeStyle = "#ffe9a8"; g.shadowColor = "#ffb300"; g.shadowBlur = 20; g.lineWidth = 6;
-  for (const s of strokes) {
-    g.beginPath();
-    s.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
-    g.stroke();
-  }
-  if (!p) return;
-  g.shadowBlur = 0; g.fillStyle = "#8cf";
-  for (const q of p) { g.beginPath(); g.arc(q.x * c.width, q.y * c.height, 3, 0, 7); g.fill(); }
-  g.lineWidth = 2; g.strokeStyle = "#fff";
-  g.beginPath(); g.arc(...cursor, pinching ? 6 : 14, 0, 7); g.stroke();
-  if (palmFrames > 0) {                      // 清屏进度环
-    g.beginPath(); g.arc(...cursor, 28, 0, Math.PI * 2 * Math.min(palmFrames / 20, 1)); g.stroke();
+function updateFx(dt, now) {
+  pulse = (pulse + dt) % 1;
+  particles = particles.filter(p => {
+    p.age += dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vy += 280 * dt;
+    p.vx *= 0.98;
+    return p.age < p.life;
+  });
+  ripples = ripples.filter(r => (now - r.t0) / 1000 < r.life);
+
+  if (clearBurst) {
+    const t = (now - clearBurst.t0) / 1000;
+    const r = clearBurst.rMax * Math.min(1, t / 0.55);
+    strokes = strokes.filter(s => {
+      if (!s.dying) return true;
+      s.points = s.points.filter(pt => Math.hypot(pt.x - clearBurst.x, pt.y - clearBurst.y) > r);
+      return s.points.length > 1;
+    });
+    if (t > 0.7) {
+      strokes = [];
+      clearBurst = null;
+      palmFrames = 0;
+    }
   }
 }
 
+function strokeWidth(spd) {
+  return Math.max(2.5, Math.min(16, 14 - spd * 0.18));
+}
+
+function drawStroke(s, now) {
+  const pts = s.points;
+  if (pts.length < 2) return;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i];
+    const w = strokeWidth((a.spd + b.spd) / 2);
+    const age = Math.min(1, (now - b.t) / 4000);
+    const alpha = s.dying ? 0.35 : 0.95 - age * 0.35;
+    const grad = g.createLinearGradient(a.x, a.y, b.x, b.y);
+    grad.addColorStop(0, `hsla(${s.hue}, 95%, 68%, ${alpha})`);
+    grad.addColorStop(1, `hsla(${(s.hue + 55) % 360}, 100%, 62%, ${alpha})`);
+    g.strokeStyle = grad;
+    g.shadowColor = `hsla(${s.hue}, 100%, 60%, ${0.55 * alpha})`;
+    g.shadowBlur = 18 + w;
+    g.lineWidth = w;
+    g.beginPath();
+    g.moveTo(a.x, a.y);
+    g.lineTo(b.x, b.y);
+    g.stroke();
+  }
+  // bright core
+  g.shadowBlur = 0;
+  g.globalCompositeOperation = "lighter";
+  g.strokeStyle = `hsla(${s.hue + 20}, 100%, 88%, ${s.dying ? 0.15 : 0.35})`;
+  g.lineWidth = 1.5;
+  g.beginPath();
+  pts.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y));
+  g.stroke();
+  g.globalCompositeOperation = "source-over";
+}
+
+function drawHand(p) {
+  g.lineWidth = 1.5;
+  g.strokeStyle = "rgba(180, 230, 255, .28)";
+  g.shadowColor = "rgba(126, 240, 255, .35)";
+  g.shadowBlur = 8;
+  for (const [i, j] of BONES) {
+    g.beginPath();
+    g.moveTo(p[i].x * c.width, p[i].y * c.height);
+    g.lineTo(p[j].x * c.width, p[j].y * c.height);
+    g.stroke();
+  }
+  g.shadowBlur = 0;
+  for (let i = 0; i < p.length; i++) {
+    const q = p[i];
+    const r = i === 4 || i === 8 ? 4.5 : 2.4;
+    g.fillStyle = i === 4 || i === 8 ? "rgba(255, 210, 140, .95)" : "rgba(140, 220, 255, .75)";
+    g.beginPath();
+    g.arc(q.x * c.width, q.y * c.height, r, 0, Math.PI * 2);
+    g.fill();
+  }
+}
+
+function drawCursor(cursor, now) {
+  if (!cursor) return;
+  const [x, y] = cursor;
+  const beat = 0.5 + 0.5 * Math.sin(now / 180);
+  const r = pinching ? 7 : 16 + beat * 3;
+
+  g.save();
+  g.globalCompositeOperation = "lighter";
+  const glow = g.createRadialGradient(x, y, 0, x, y, r * 3.2);
+  glow.addColorStop(0, pinching ? "rgba(255,200,120,.55)" : "rgba(126,240,255,.35)");
+  glow.addColorStop(1, "rgba(0,0,0,0)");
+  g.fillStyle = glow;
+  g.beginPath();
+  g.arc(x, y, r * 3.2, 0, Math.PI * 2);
+  g.fill();
+
+  g.lineWidth = 2;
+  g.strokeStyle = pinching ? "#ffe3a8" : "#cfffff";
+  g.beginPath();
+  g.arc(x, y, r, 0, Math.PI * 2);
+  g.stroke();
+
+  if (palmFrames > 0) {
+    const prog = Math.min(palmFrames / 20, 1);
+    g.lineWidth = 3;
+    g.strokeStyle = `hsla(${180 + prog * 40}, 100%, 70%, .9)`;
+    g.beginPath();
+    g.arc(x, y, 30, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * prog);
+    g.stroke();
+    g.fillStyle = `hsla(190, 100%, 70%, ${0.08 + prog * 0.12})`;
+    g.beginPath();
+    g.arc(x, y, 26 * prog, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.restore();
+}
+
+function drawParticles() {
+  g.save();
+  g.globalCompositeOperation = "lighter";
+  for (const p of particles) {
+    const k = 1 - p.age / p.life;
+    g.fillStyle = `hsla(${p.hue}, 100%, ${60 + k * 25}%, ${k})`;
+    g.beginPath();
+    g.arc(p.x, p.y, p.r * k, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.restore();
+}
+
+function drawRipples(now) {
+  g.save();
+  g.globalCompositeOperation = "lighter";
+  for (const r of ripples) {
+    const t = (now - r.t0) / 1000 / r.life;
+    const rad = 12 + t * 90;
+    g.strokeStyle = `hsla(${hueBase + 80}, 100%, 70%, ${1 - t})`;
+    g.lineWidth = 2 * (1 - t);
+    g.beginPath();
+    g.arc(r.x, r.y, rad, 0, Math.PI * 2);
+    g.stroke();
+  }
+  g.restore();
+}
+
+function drawClearBurst(now) {
+  if (!clearBurst) return;
+  const t = (now - clearBurst.t0) / 1000;
+  const k = Math.min(1, t / 0.55);
+  const r = clearBurst.rMax * k;
+  g.save();
+  g.globalCompositeOperation = "lighter";
+  const ring = g.createRadialGradient(clearBurst.x, clearBurst.y, Math.max(0, r - 40), clearBurst.x, clearBurst.y, r);
+  ring.addColorStop(0, "rgba(0,0,0,0)");
+  ring.addColorStop(0.7, `hsla(${190}, 100%, 70%, ${0.25 * (1 - k)})`);
+  ring.addColorStop(1, `hsla(${40}, 100%, 70%, ${0.55 * (1 - k)})`);
+  g.fillStyle = ring;
+  g.beginPath();
+  g.arc(clearBurst.x, clearBurst.y, r, 0, Math.PI * 2);
+  g.fill();
+  g.restore();
+}
+
+function drawVignette() {
+  const vg = g.createRadialGradient(c.width / 2, c.height / 2, c.height * 0.2, c.width / 2, c.height / 2, c.width * 0.7);
+  vg.addColorStop(0, "rgba(0,0,0,0)");
+  vg.addColorStop(1, "rgba(0,0,0,.35)");
+  g.fillStyle = vg;
+  g.fillRect(0, 0, c.width, c.height);
+}
+
+let lastDraw = performance.now();
+function draw(p, cursor) {
+  const now = performance.now();
+  const dt = Math.min(0.05, (now - lastDraw) / 1000);
+  lastDraw = now;
+  updateFx(dt, now);
+
+  g.clearRect(0, 0, c.width, c.height);
+  g.lineCap = g.lineJoin = "round";
+
+  for (const s of strokes) drawStroke(s, now);
+  drawClearBurst(now);
+  drawRipples(now);
+  drawParticles();
+  if (p) drawHand(p);
+  drawCursor(cursor, now);
+  drawVignette();
+}
+
+function fitCanvas() {
+  const rect = $("stage").getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  c.width = Math.max(640, Math.floor(rect.width * dpr));
+  c.height = Math.max(400, Math.floor(rect.height * dpr));
+}
+
+function demoTick(now) {
+  const w = c.width, h = c.height;
+  const t = now / 1000;
+  const x = w * (0.5 + 0.32 * Math.sin(t * 0.9));
+  const y = h * (0.52 + 0.22 * Math.sin(t * 1.35 + 0.4) * Math.cos(t * 0.55));
+  if (!strokes.length || strokes.at(-1).dying) {
+    hueBase = (hueBase + 70) % 360;
+    strokes.push({ points: [], hue: hueBase, dying: false });
+    ripples.push({ x, y, t0: now, life: 0.5 });
+  }
+  const stroke = strokes.at(-1);
+  const prev = stroke.points.at(-1);
+  const spd = prev ? Math.hypot(x - prev.x, y - prev.y) : 0;
+  stroke.points.push({ x, y, t: now, spd });
+  if (spd > 6) spawnSparks(x, y, 3, 180 + spd * 3, stroke.hue);
+  if (stroke.points.length > 90) {
+    startClear(x, y);
+  }
+  // ambient dust
+  if (Math.random() < 0.35) {
+    particles.push({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      vx: (Math.random() - 0.5) * 20,
+      vy: -20 - Math.random() * 40,
+      life: 1.2 + Math.random(),
+      age: 0,
+      r: 0.8 + Math.random(),
+      hue: 40 + Math.random() * 160
+    });
+  }
+  return [x, y];
+}
+
+fitCanvas();
+window.addEventListener("resize", () => { if (demoOn) fitCanvas(); });
+(function idleLoop() {
+  if (!running) {
+    const now = performance.now();
+    const cursor = demoOn ? demoTick(now) : null;
+    draw(null, cursor);
+    requestAnimationFrame(idleLoop);
+  }
+})();
+
 $("go").onclick = async () => {
-  $("go").disabled = true; $("msg").textContent = "加载中…";
+  $("go").disabled = true;
+  $("msg").textContent = "加载模型与摄像头…";
   try {
     const { HandLandmarker, FilesetResolver } = await import(CDN + "/vision_bundle.mjs");
     const files = await FilesetResolver.forVisionTasks(CDN + "/wasm");
     const model = await HandLandmarker.createFromOptions(files, {
       baseOptions: { modelAssetPath: MODEL }, runningMode: "VIDEO", numHands: 1
     });
-    v.srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } } });
+    v.srcObject = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } }
+    });
     await v.play();
-    c.width = v.videoWidth; c.height = v.videoHeight;
-    $("msg").textContent = "捏合画线，张开手掌清屏";
+    demoOn = false;
+    strokes = [];
+    particles = [];
+    ripples = [];
+    clearBurst = null;
+    c.width = v.videoWidth || 1280;
+    c.height = v.videoHeight || 720;
+    $("msg").textContent = "捏合画线 · 张开手掌清屏";
+    $("msg").classList.add("live");
+    running = true;
     let last = -1;
+    let landmarks = null;
+    let cursor = null;
     (function loop() {
       if (v.currentTime !== last) {
         last = v.currentTime;
         const now = performance.now();
-        const p = model.detectForVideo(v, now).landmarks[0];
-        let cursor;
-        if (p) cursor = handle(p, now);
-        else { pinching = false; palmFrames = 0; fx.reset(); fy.reset(); }
-        draw(p, cursor);
+        landmarks = model.detectForVideo(v, now).landmarks[0] || null;
+        if (landmarks) cursor = handle(landmarks, now);
+        else {
+          pinching = false;
+          palmFrames = 0;
+          fx.reset();
+          fy.reset();
+          lastCursor = null;
+          cursor = null;
+        }
       }
+      draw(landmarks, cursor);
       requestAnimationFrame(loop);
     })();
   } catch (e) {
-    $("msg").textContent = "启动失败：" + e.message; $("go").disabled = false;
+    $("msg").textContent = "启动失败：" + e.message;
+    $("go").disabled = false;
   }
 };
 </script>
